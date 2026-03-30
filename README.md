@@ -8,6 +8,7 @@ A line-based serialization format where each record's type is immediately visibl
 
 ```
 @schema rm(target: string, --force?: bool = false)
+@schema log(level: string, *msg: string[])
 rm("tmp.log", force=true)
 rm("/var/cache")
 log("info", "server started")
@@ -24,9 +25,7 @@ log("info", "server started")
 
 - [SPEC.md](spec/SPEC.md) -- Language specification
 - [TEST_SPEC.md](spec/TEST_SPEC.md) -- Language-independent E2E test specification
-- [GRAMMAR.ko.peg](spec/GRAMMAR.ko.peg) -- PEG formal grammar (Korean)
-
-Korean: [SPEC.ko.md](spec/SPEC.ko.md), [TEST_SPEC.ko.md](spec/TEST_SPEC.ko.md)
+- [GRAMMAR.peg](spec/GRAMMAR.peg) -- PEG formal grammar
 
 ## Implementations
 

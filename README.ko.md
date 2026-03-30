@@ -8,6 +8,7 @@
 
 ```
 @schema rm(target: string, --force?: bool = false)
+@schema log(level: string, *msg: string[])
 rm("tmp.log", force=true)
 rm("/var/cache")
 log("info", "server started")
@@ -25,8 +26,6 @@ log("info", "server started")
 - [SPEC.ko.md](spec/SPEC.ko.md) -- 언어 스펙
 - [TEST_SPEC.ko.md](spec/TEST_SPEC.ko.md) -- 언어 독립 E2E 테스트 스펙
 - [GRAMMAR.ko.peg](spec/GRAMMAR.ko.peg) -- PEG 형식 문법
-
-English: [SPEC.md](spec/SPEC.md), [TEST_SPEC.md](spec/TEST_SPEC.md)
 
 ## 구현체
 
