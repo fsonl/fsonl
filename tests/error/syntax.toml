@@ -1,0 +1,256 @@
+# §9.1 문법 에러 (Syntax Errors)
+
+[meta]
+mode = "raw"
+
+# ─── 괄호 ───────────────────────────────────────────
+
+[[test]]
+name = "unclosed paren"
+input = 'rm("a"'
+error = "syntax_error:1"
+
+[[test]]
+name = "no open paren"
+input = 'rm "a"'
+error = "syntax_error:1"
+
+[[test]]
+name = "space between type and paren"
+input = 'rm ("a")'
+error = "syntax_error:1"
+
+# ─── trailing comma ─────────────────────────────────
+
+[[test]]
+name = "trailing comma after positional"
+input = 'rm("a",)'
+error = "syntax_error:1"
+
+[[test]]
+name = "trailing comma after named"
+input = 'rm("a", force=true,)'
+error = "syntax_error:1"
+
+# ─── named/positional 순서 ──────────────────────────
+
+[[test]]
+name = "positional after named"
+input = 'cmd(x=1, "a")'
+error = "syntax_error:1"
+
+# ─── key=value ──────────────────────────────────────
+
+[[test]]
+name = "key without value"
+input = 'cmd(force=)'
+error = "syntax_error:1"
+
+# ─── 문자열 malformed ───────────────────────────────
+
+[[test]]
+name = "unclosed string"
+input = 'echo("hello)'
+error = "syntax_error:1"
+
+[[test]]
+name = "single quotes not allowed"
+input = "echo('hello')"
+error = "syntax_error:1"
+
+# ─── 배열/객체 malformed ────────────────────────────
+
+[[test]]
+name = "unclosed array"
+input = 'data([1, 2'
+error = "syntax_error:1"
+
+[[test]]
+name = "unclosed object"
+input = 'data({"a": 1'
+error = "syntax_error:1"
+
+# ─── 숫자 malformed ────────────────────────────────
+
+[[test]]
+name = "leading zero"
+input = 'num(01)'
+error = "syntax_error:1"
+
+# ─── ) 이후 ────────────────────────────────────────
+
+[[test]]
+name = "text after close paren"
+input = 'rm("a") extra'
+error = "syntax_error:1"
+
+# ─── 주석 위치 ──────────────────────────────────────
+
+[[test]]
+name = "comment inside arg list"
+input = 'rm("a" // comment)'
+error = "syntax_error:1"
+
+# ─── 중복 named arg ────────────────────────────────
+
+[[test]]
+name = "duplicate named arg"
+input = 'rm("a", force=true, force=false)'
+error = "syntax_error:1"
+
+# ─── type 예약 키 ──────────────────────────────────
+
+[[test]]
+name = "type as named arg key"
+input = 'event("hello", type="warn")'
+error = "syntax_error:1"
+
+# ─── 빈 줄이 아닌 잘못된 줄 ────────────────────────
+
+[[test]]
+name = "bare identifier without parens"
+input = 'hello'
+error = "syntax_error:1"
+
+# ─── 멀티라인 에러 위치 ────────────────────────────
+
+[[test]]
+name = "error on second line"
+input = """
+rm("a")
+rename("b",)
+"""
+error = "syntax_error:2"
+
+[[test]]
+name = "error on third line with comments"
+input = """
+// comment
+rm("a")
+bad line
+"""
+error = "syntax_error:3"
+
+# ─── 불허 숫자 리터럴 ───────────────────────────────
+
+[[test]]
+name = "NaN literal rejected"
+input = 'n(NaN)'
+error = "syntax_error:1"
+
+[[test]]
+name = "Infinity literal rejected"
+input = 'n(Infinity)'
+error = "syntax_error:1"
+
+[[test]]
+name = "negative Infinity literal rejected"
+input = 'n(-Infinity)'
+error = "syntax_error:1"
+
+[[test]]
+name = "positive sign rejected"
+input = 'n(+42)'
+error = "syntax_error:1"
+
+# ─── unquoted object key ────────────────────────────
+
+[[test]]
+name = "unquoted object key rejected"
+input = 'data({key: "val"})'
+error = "syntax_error:1"
+
+# ─── variadic 위치 제약 ─────────────────────────────
+
+[[test]]
+name = "non-final variadic parameter"
+input = '@schema x(*a: string[], b: number)'
+error = "syntax_error:1"
+
+# ─── Number out of range ─────────────────────────────
+
+[[test]]
+name = "number overflow positive infinity"
+input = 'n(1e999)'
+error = "syntax_error:1"
+
+[[test]]
+name = "number overflow negative infinity"
+input = 'n(-1e999)'
+error = "syntax_error:1"
+
+# ─── 스키마 파라미터 이름 중복 ────────────────────────
+
+[[test]]
+name = "duplicate schema param name"
+input = '@schema dup(a: string, a: string)'
+error = "syntax_error:1"
+
+# ─── Unicode identifier ──────────────────────────────
+
+[[test]]
+name = "unicode type name rejected"
+input = '한글()'
+error = "syntax_error:1"
+
+[[test]]
+name = "non-ascii latin type name rejected"
+input = 'café()'
+error = "syntax_error:1"
+
+# ─── Bracket mismatch ────────────────────────────────
+
+[[test]]
+name = "bracket mismatch array closed with brace"
+input = 'x([1, 2})'
+error = "syntax_error:1"
+
+[[test]]
+name = "bracket mismatch object closed with bracket"
+input = 'x({"a": 1])'
+error = "syntax_error:1"
+
+# ─── @schema trailing comma ──────────────────────────
+
+[[test]]
+name = "schema param trailing comma"
+input = '@schema x(a: string,)'
+error = "syntax_error:1"
+
+# ─── 스키마 파라미터 이름 충돌 ────────────────────────
+
+[[test]]
+name = "positional and named param name collision"
+input = '@schema x(a: string, --a: bool)'
+error = "syntax_error:1"
+
+# ─── 스키마 객체 타입 중복 필드 ──────────────────────
+
+[[test]]
+name = "duplicate field in object type"
+input = '@schema x(data: {a: string, a: number})'
+error = "syntax_error:1"
+
+# ─── 스키마 기본값 타입 불일치 ────────────────────────
+
+[[test]]
+name = "default value type mismatch string for number"
+input = '@schema x(--a: number = "hello")'
+error = "syntax_error:1"
+
+[[test]]
+name = "default value type mismatch number for bool"
+input = '@schema x(--a: bool = 42)'
+error = "syntax_error:1"
+
+# ─── 스키마 type 예약어 ──────────────────────────────
+
+[[test]]
+name = "type as schema positional param name"
+input = '@schema rm(type: string)'
+error = "syntax_error:1"
+
+[[test]]
+name = "type as schema named param name"
+input = '@schema rm(--type: bool)'
+error = "syntax_error:1"

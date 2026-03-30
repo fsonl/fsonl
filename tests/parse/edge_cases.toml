@@ -1,0 +1,75 @@
+# 성공하는 엣지 케이스
+
+[meta]
+mode = "raw"
+
+[[test]]
+name = "true as type name"
+input = 'true()'
+expected = '{"type":"true","positional":[],"named":{}}'
+
+[[test]]
+name = "false as type name"
+input = 'false("a")'
+expected = '{"type":"false","positional":["a"],"named":{}}'
+
+[[test]]
+name = "null as type name"
+input = 'null(1)'
+expected = '{"type":"null","positional":[1],"named":{}}'
+
+[[test]]
+name = "URL with double slash in string is not comment"
+input = 'call("http://example.com")'
+expected = '{"type":"call","positional":["http://example.com"],"named":{}}'
+
+[[test]]
+name = "double slash inside object value is not comment"
+input = 'data({"url": "http://example.com"})'
+expected = '{"type":"data","positional":[{"url":"http://example.com"}],"named":{}}'
+
+[[test]]
+name = "double slash inside array value is not comment"
+input = 'data(["http://a.com", "http://b.com"])'
+expected = '{"type":"data","positional":[["http://a.com","http://b.com"]],"named":{}}'
+
+[[test]]
+name = "type key inside object value is allowed"
+input = 'event({"type": "warn", "msg": "hello"})'
+expected = '{"type":"event","positional":[{"type":"warn","msg":"hello"}],"named":{}}'
+
+[[test]]
+name = "single character type name"
+input = 'x()'
+expected = '{"type":"x","positional":[],"named":{}}'
+
+[[test]]
+name = "long type name"
+input = 'very_long_type_name_with_many_underscores()'
+expected = '{"type":"very_long_type_name_with_many_underscores","positional":[],"named":{}}'
+
+[[test]]
+name = "named arg value is empty object"
+input = 'cmd(detail={})'
+expected = '{"type":"cmd","positional":[],"named":{"detail":{}}}'
+
+[[test]]
+name = "named arg value is empty array"
+input = 'cmd(items=[])'
+expected = '{"type":"cmd","positional":[],"named":{"items":[]}}'
+
+[[test]]
+name = "equals sign inside string value"
+input = 'foo(a="b=c")'
+expected = '{"type":"foo","positional":[],"named":{"a":"b=c"}}'
+
+[[test]]
+name = "identifier-like named key truefalse"
+input = 'flag(truefalse=1)'
+expected = '{"type":"flag","positional":[],"named":{"truefalse":1}}'
+
+[[test]]
+name = "whitespace only in arg list"
+input = 'type( )'
+expected = '{"type":"type","positional":[],"named":{}}'
+

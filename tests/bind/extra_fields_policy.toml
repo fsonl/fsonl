@@ -1,0 +1,64 @@
+# §9.3 ExtraFieldPolicy 옵션 (--extra-fields)
+# 미선언 named arg에 대한 error / preserve / strip 정책
+
+[meta]
+mode = "bind"
+
+# ─── error (기본값) ─────────────────────────────
+
+[[test]]
+name = "extra fields error by default"
+input = """
+@schema rm(target: string)
+rm("a", force=true)
+"""
+error = "bind_error:2"
+
+[[test]]
+name = "extra fields error explicit"
+extra_fields = "error"
+input = """
+@schema rm(target: string)
+rm("a", force=true)
+"""
+error = "bind_error:2"
+
+# ─── preserve ──────────────────────────────────
+
+[[test]]
+name = "extra fields preserve"
+extra_fields = "preserve"
+input = """
+@schema rm(target: string)
+rm("a", force=true)
+"""
+expected = '{"type":"rm","target":"a","force":true}'
+
+[[test]]
+name = "extra fields preserve multiple"
+extra_fields = "preserve"
+input = """
+@schema rm(target: string)
+rm("a", force=true, recursive=false)
+"""
+expected = '{"type":"rm","target":"a","force":true,"recursive":false}'
+
+# ─── strip ─────────────────────────────────────
+
+[[test]]
+name = "extra fields strip"
+extra_fields = "strip"
+input = """
+@schema rm(target: string)
+rm("a", force=true)
+"""
+expected = '{"type":"rm","target":"a"}'
+
+[[test]]
+name = "extra fields strip multiple"
+extra_fields = "strip"
+input = """
+@schema rm(target: string)
+rm("a", force=true, recursive=false)
+"""
+expected = '{"type":"rm","target":"a"}'

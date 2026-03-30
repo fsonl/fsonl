@@ -1,0 +1,135 @@
+# §9.3 바인딩 에러 (Bind Errors)
+
+[meta]
+mode = "bind"
+
+# ─── required positional 누락 ───────────────────────
+
+[[test]]
+name = "missing required positional"
+input = """
+@schema rm(target: string)
+rm()
+"""
+error = "bind_error:2"
+
+# ─── positional 개수 초과 ───────────────────────────
+
+[[test]]
+name = "too many positional args"
+input = """
+@schema rm(target: string)
+rm("a", "b")
+"""
+error = "bind_error:2"
+
+# ─── 스키마에 없는 named arg ────────────────────────
+
+[[test]]
+name = "undeclared named arg"
+input = """
+@schema rm(target: string)
+rm("a", force=true)
+"""
+error = "bind_error:2"
+
+# ─── 타입 불일치 ────────────────────────────────────
+
+[[test]]
+name = "type mismatch string vs number"
+input = """
+@schema rm(target: string)
+rm(123)
+"""
+error = "bind_error:2"
+
+[[test]]
+name = "type mismatch bool vs string"
+input = """
+@schema cfg(--debug: bool)
+cfg(debug="yes")
+"""
+error = "bind_error:2"
+
+# ─── 가변 인자 + 미선언 named arg ──────────────────
+
+[[test]]
+name = "undeclared named arg with variadic"
+input = """
+@schema log(level: string, *msg: string[])
+log("info", "hello", tag="v2")
+"""
+error = "bind_error:2"
+
+# ─── 스키마 없는 타입 ──────────────────────────────
+
+[[test]]
+name = "no schema for unknown type"
+input = 'rm("a")'
+error = "bind_error:1"
+
+# ─── zero-param 스키마 위반 ─────────────────────────
+
+[[test]]
+name = "positional arg to zero-param schema"
+input = """
+@schema ping()
+ping("hello")
+"""
+error = "bind_error:2"
+
+[[test]]
+name = "named arg to zero-param schema"
+input = """
+@schema ping()
+ping(x=1)
+"""
+error = "bind_error:2"
+
+# ─── null 값 + non-nullable 타입 ────────────────────
+
+[[test]]
+name = "null value for non-nullable string"
+input = """
+@schema x(--a: string)
+x(a=null)
+"""
+error = "bind_error:2"
+
+[[test]]
+name = "null value for non-nullable number"
+input = """
+@schema x(val: number)
+x(null)
+"""
+error = "bind_error:2"
+
+# ─── 배열 요소 타입 불일치 ─────────────────────────
+
+[[test]]
+name = "array element type mismatch"
+input = """
+@schema x(items: string[])
+x([1, 2])
+"""
+error = "bind_error:2"
+
+# ─── union 타입 불일치 ─────────────────────────────
+
+[[test]]
+name = "value matches no union branch"
+input = """
+@schema x(val: string | number)
+x(true)
+"""
+error = "bind_error:2"
+
+# ─── 객체 필수 필드 누락 ──────────────────────────
+
+[[test]]
+name = "object missing required field"
+input = """
+@schema x(data: {name: string, age: number})
+x({"name": "a"})
+"""
+error = "bind_error:2"

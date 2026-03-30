@@ -1,0 +1,14 @@
+# G3: raw mode preserves extra keys in objects (Stage 1 behavior)
+
+[meta]
+mode = "raw"
+
+[[test]]
+name = "extra keys preserved in raw mode"
+input = 'x({"a": 1, "extra": 2})'
+expected = '{"type":"x","positional":[{"a":1,"extra":2}],"named":{}}'
+
+[[test]]
+name = "nested extra keys preserved in raw mode"
+input = 'x({"inner": {"a": 1, "b": 2}})'
+expected = '{"type":"x","positional":[{"inner":{"a":1,"b":2}}],"named":{}}'

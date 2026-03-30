@@ -1,0 +1,52 @@
+# §4.7 bind/extra_keys.toml — extra keys in fixed-structure objects cause errors (default policy)
+
+[meta]
+mode = "bind"
+
+[[test]]
+name = "extra key in object causes error"
+input = """
+@schema cfg(--opts: {cmd: string[]})
+cfg(opts={"cmd": ["ls"], "debug": true})
+"""
+error = "bind_error:2"
+
+[[test]]
+name = "extra key nested with optional field present"
+input = """
+@schema cfg(--opts: {cmd: string[], env?: string[]})
+cfg(opts={"cmd": ["ls"], "extra": "ignored", "env": ["HOME=/root"]})
+"""
+error = "bind_error:2"
+
+[[test]]
+name = "extra key nested with optional field absent"
+input = """
+@schema cfg(--opts: {cmd: string[], env?: string[]})
+cfg(opts={"cmd": ["ls"], "extra": "ignored"})
+"""
+error = "bind_error:2"
+
+[[test]]
+name = "deep nested extra key"
+input = """
+@schema x(data: { inner: { a: number } })
+x({"inner": {"a": 1, "b": 2}, "extra": 3})
+"""
+error = "bind_error:2"
+
+[[test]]
+name = "triple nested extra key"
+input = """
+@schema x(data: { level1: { level2: { val: string } } })
+x({"level1": {"level2": {"val": "ok", "junk": true}, "extra": 1}})
+"""
+error = "bind_error:2"
+
+[[test]]
+name = "union object second branch matches"
+input = """
+@schema evt(--data: {a?: string} | {b: string})
+evt(data={"b": "hello"})
+"""
+expected = '{"type":"evt","data":{"b":"hello"}}'

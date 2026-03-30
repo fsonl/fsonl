@@ -1,0 +1,247 @@
+# §4.5 bind/schema_bind.toml — schema binding, defaults, type validation
+
+[meta]
+mode = "bind"
+
+[[test]]
+name = "positional arg binding"
+input = """
+@schema rm(target: string)
+rm("a")
+"""
+expected = '{"type":"rm","target":"a"}'
+
+[[test]]
+name = "named arg binding"
+input = """
+@schema rm(target: string, --force?: bool)
+rm("a", force=true)
+"""
+expected = '{"type":"rm","target":"a","force":true}'
+
+[[test]]
+name = "default value applied"
+input = """
+@schema rm(target: string, --force?: bool = false)
+rm("a")
+"""
+expected = '{"type":"rm","target":"a","force":false}'
+
+[[test]]
+name = "optional without default omitted from output"
+input = """
+@schema rm(target: string, --force?: bool)
+rm("a")
+"""
+expected = '{"type":"rm","target":"a"}'
+
+[[test]]
+name = "type validation string"
+input = """
+@schema val(x: string)
+val("hello")
+"""
+expected = '{"type":"val","x":"hello"}'
+
+[[test]]
+name = "type validation number"
+input = """
+@schema val(x: number)
+val(42)
+"""
+expected = '{"type":"val","x":42}'
+
+[[test]]
+name = "type validation bool"
+input = """
+@schema val(x: bool)
+val(true)
+"""
+expected = '{"type":"val","x":true}'
+
+[[test]]
+name = "type validation null"
+input = """
+@schema val(x: null)
+val(null)
+"""
+expected = '{"type":"val","x":null}'
+
+[[test]]
+name = "positional and named mixed"
+input = """
+@schema add(a: number, --b: number)
+add(1, b=2)
+"""
+expected = '{"type":"add","a":1,"b":2}'
+
+[[test]]
+name = "multiple positional args"
+input = """
+@schema rename(old: string, new: string)
+rename("a.txt", "b.txt")
+"""
+expected = '{"type":"rename","old":"a.txt","new":"b.txt"}'
+
+[[test]]
+name = "multiple entries with schema"
+input = """
+@schema rm(target: string, --force?: bool = false)
+rm("a")
+rm("b", force=true)
+"""
+expected = """
+{"type":"rm","target":"a","force":false}
+{"type":"rm","target":"b","force":true}
+"""
+
+[[test]]
+name = "any type accepts string"
+input = """
+@schema val(x: any)
+val("hello")
+"""
+expected = '{"type":"val","x":"hello"}'
+
+[[test]]
+name = "any type accepts number"
+input = """
+@schema val(x: any)
+val(42)
+"""
+expected = '{"type":"val","x":42}'
+
+[[test]]
+name = "any type accepts null"
+input = """
+@schema val(x: any)
+val(null)
+"""
+expected = '{"type":"val","x":null}'
+
+[[test]]
+name = "any type accepts array"
+input = """
+@schema val(x: any)
+val([1, 2, 3])
+"""
+expected = '{"type":"val","x":[1,2,3]}'
+
+[[test]]
+name = "nullable union string value"
+input = """
+@schema val(--x: string | null)
+val(x="hello")
+"""
+expected = '{"type":"val","x":"hello"}'
+
+[[test]]
+name = "nullable union null value"
+input = """
+@schema val(--x: string | null)
+val(x=null)
+"""
+expected = '{"type":"val","x":null}'
+
+[[test]]
+name = "union array binding"
+input = """
+@schema val(x: (string | number)[])
+val(["hello", 42])
+"""
+expected = '{"type":"val","x":["hello",42]}'
+
+[[test]]
+name = "default implies optional without question mark"
+input = """
+@schema cfg(--debug: bool = false)
+cfg()
+"""
+expected = '{"type":"cfg","debug":false}'
+
+[[test]]
+name = "explicit null overrides default"
+input = """
+@schema val(--x: string | null = "hello")
+val(x=null)
+"""
+expected = '{"type":"val","x":null}'
+
+[[test]]
+name = "empty schema binding"
+input = """
+@schema ping()
+ping()
+"""
+expected = '{"type":"ping"}'
+
+[[test]]
+name = "multiple schemas in one file"
+input = """
+@schema a(x: string)
+@schema b(y: number)
+@schema c(z: bool)
+@schema d(w: null)
+@schema e(v: any)
+a("hello")
+b(42)
+c(true)
+d(null)
+e([1, 2])
+"""
+expected = """
+{"type":"a","x":"hello"}
+{"type":"b","y":42}
+{"type":"c","z":true}
+{"type":"d","w":null}
+{"type":"e","v":[1,2]}
+"""
+
+[[test]]
+name = "array of union binding"
+input = """
+@schema val(x: (string | number)[])
+val([1, "two", 3])
+"""
+expected = '{"type":"val","x":[1,"two",3]}'
+
+[[test]]
+name = "union with array branch"
+input = """
+@schema val(x: string | number[])
+val([1, 2, 3])
+"""
+expected = '{"type":"val","x":[1,2,3]}'
+
+# ─── object 타입 바인딩 ─────────────────────────────
+
+[[test]]
+name = "object type bind success"
+input = """
+@schema call(data: {cmd: string[], env?: string[]})
+call({"cmd": ["ls", "-al"]})
+"""
+expected = '{"type":"call","data":{"cmd":["ls","-al"]}}'
+
+[[test]]
+name = "object type bind with optional field"
+input = """
+@schema call(data: {cmd: string[], env?: string[]})
+call({"cmd": ["ls"], "env": ["PATH=/usr/bin"]})
+"""
+expected = '{"type":"call","data":{"cmd":["ls"],"env":["PATH=/usr/bin"]}}'
+
+# ─── 기타 ──────────────────────────────────────────
+
+[[test]]
+name = "schema not included in bind output"
+input = """
+@schema rm(target: string)
+rm("a")
+"""
+expected = '{"type":"rm","target":"a"}'
+
+[[test]]
+name = "empty input in bind mode"
+input = ''
+expected = ''

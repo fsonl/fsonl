@@ -1,0 +1,166 @@
+# §4 값 리터럴: 문자열, 숫자, bool, null, 배열, 객체
+
+[meta]
+mode = "raw"
+
+# ─── 문자열 ─────────────────────────────────────────
+
+[[test]]
+name = "simple string"
+input = 'echo("hello")'
+expected = '{"type":"echo","positional":["hello"],"named":{}}'
+
+[[test]]
+name = "empty string"
+input = 'echo("")'
+expected = '{"type":"echo","positional":[""],"named":{}}'
+
+[[test]]
+name = "string with escape sequences"
+input = 'echo("line1\\nline2\\ttab")'
+expected = '{"type":"echo","positional":["line1\\nline2\\ttab"],"named":{}}'
+
+[[test]]
+name = "string with escaped quote"
+input = 'echo("say \"hi\"")'
+expected = '{"type":"echo","positional":["say \"hi\""],"named":{}}'
+
+[[test]]
+name = "string with backslash"
+input = 'echo("path\\\\to\\\\file")'
+expected = '{"type":"echo","positional":["path\\\\to\\\\file"],"named":{}}'
+
+[[test]]
+name = "string with unicode escape"
+input = 'echo("\\u0041")'
+expected = '{"type":"echo","positional":["\\u0041"],"named":{}}'
+
+[[test]]
+name = "string with solidus escape"
+input = 'echo("a\\/b")'
+expected = '{"type":"echo","positional":["a\\/b"],"named":{}}'
+
+# ─── 숫자 ───────────────────────────────────────────
+
+[[test]]
+name = "integer zero"
+input = 'num(0)'
+expected = '{"type":"num","positional":[0],"named":{}}'
+
+[[test]]
+name = "positive integer"
+input = 'num(42)'
+expected = '{"type":"num","positional":[42],"named":{}}'
+
+[[test]]
+name = "negative integer"
+input = 'num(-10)'
+expected = '{"type":"num","positional":[-10],"named":{}}'
+
+[[test]]
+name = "float"
+input = 'num(3.14)'
+expected = '{"type":"num","positional":[3.14],"named":{}}'
+
+[[test]]
+name = "negative float"
+input = 'num(-0.5)'
+expected = '{"type":"num","positional":[-0.5],"named":{}}'
+
+[[test]]
+name = "exponent"
+input = 'num(1e3)'
+expected = '{"type":"num","positional":[1e3],"named":{}}'
+
+[[test]]
+name = "negative exponent"
+input = 'num(1e-2)'
+expected = '{"type":"num","positional":[1e-2],"named":{}}'
+
+[[test]]
+name = "float with exponent"
+input = 'num(1.5e10)'
+expected = '{"type":"num","positional":[1.5e10],"named":{}}'
+
+[[test]]
+name = "uppercase exponent"
+input = 'num(1E3)'
+expected = '{"type":"num","positional":[1E3],"named":{}}'
+
+# ─── 불리언 ─────────────────────────────────────────
+
+[[test]]
+name = "true"
+input = 'flag(true)'
+expected = '{"type":"flag","positional":[true],"named":{}}'
+
+[[test]]
+name = "false"
+input = 'flag(false)'
+expected = '{"type":"flag","positional":[false],"named":{}}'
+
+# ─── null ───────────────────────────────────────────
+
+[[test]]
+name = "null"
+input = 'val(null)'
+expected = '{"type":"val","positional":[null],"named":{}}'
+
+# ─── 배열 ───────────────────────────────────────────
+
+[[test]]
+name = "empty array"
+input = 'data([])'
+expected = '{"type":"data","positional":[[]],"named":{}}'
+
+[[test]]
+name = "integer array"
+input = 'data([1, 2, 3])'
+expected = '{"type":"data","positional":[[1,2,3]],"named":{}}'
+
+[[test]]
+name = "string array"
+input = 'data(["a", "b"])'
+expected = '{"type":"data","positional":[["a","b"]],"named":{}}'
+
+[[test]]
+name = "mixed array"
+input = 'data([1, "two", true, null])'
+expected = '{"type":"data","positional":[[1,"two",true,null]],"named":{}}'
+
+[[test]]
+name = "nested array"
+input = 'data([[1, 2], [3, 4]])'
+expected = '{"type":"data","positional":[[[1,2],[3,4]]],"named":{}}'
+
+# ─── 객체 ───────────────────────────────────────────
+
+[[test]]
+name = "empty object"
+input = 'data({})'
+expected = '{"type":"data","positional":[{}],"named":{}}'
+
+[[test]]
+name = "simple object"
+input = 'data({"key": "value"})'
+expected = '{"type":"data","positional":[{"key":"value"}],"named":{}}'
+
+[[test]]
+name = "object with multiple keys"
+input = 'data({"a": 1, "b": true, "c": null})'
+expected = '{"type":"data","positional":[{"a":1,"b":true,"c":null}],"named":{}}'
+
+[[test]]
+name = "nested object"
+input = 'data({"outer": {"inner": 1}})'
+expected = '{"type":"data","positional":[{"outer":{"inner":1}}],"named":{}}'
+
+[[test]]
+name = "object with array value"
+input = 'data({"items": [1, 2, 3]})'
+expected = '{"type":"data","positional":[{"items":[1,2,3]}],"named":{}}'
+
+[[test]]
+name = "object as named arg value"
+input = 'config(opts={"debug": true})'
+expected = '{"type":"config","positional":[],"named":{"opts":{"debug":true}}}'

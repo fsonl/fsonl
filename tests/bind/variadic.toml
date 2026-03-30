@@ -1,0 +1,52 @@
+# §4.6 bind/variadic.toml — variadic argument binding
+
+[meta]
+mode = "bind"
+
+[[test]]
+name = "variadic zero args"
+input = """
+@schema log(level: string, *msg: string[])
+log("info")
+"""
+expected = '{"type":"log","level":"info","msg":[]}'
+
+[[test]]
+name = "variadic one arg"
+input = """
+@schema log(level: string, *msg: string[])
+log("info", "hello")
+"""
+expected = '{"type":"log","level":"info","msg":["hello"]}'
+
+[[test]]
+name = "variadic multiple args"
+input = """
+@schema log(level: string, *msg: string[])
+log("info", "hello", "world")
+"""
+expected = '{"type":"log","level":"info","msg":["hello","world"]}'
+
+[[test]]
+name = "variadic with named arg"
+input = """
+@schema log(level: string, *msg: string[], --tag?: string)
+log("info", "hello", tag="v2")
+"""
+expected = '{"type":"log","level":"info","msg":["hello"],"tag":"v2"}'
+
+[[test]]
+name = "variadic zero args with named arg"
+input = """
+@schema log(level: string, *msg: string[], --tag?: string)
+log("info", tag="v2")
+"""
+expected = '{"type":"log","level":"info","msg":[],"tag":"v2"}'
+
+[[test]]
+name = "variadic element type mismatch"
+input = """
+@schema log(level: string, *msg: string[])
+log("info", 42)
+"""
+error = "bind_error:2"

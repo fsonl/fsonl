@@ -1,0 +1,24 @@
+# §9.2 스키마 에러 (Schema Errors)
+
+[meta]
+mode = "bind"
+
+# ─── @schema 중복 선언 ─────────────────────────────
+
+[[test]]
+name = "duplicate schema declaration"
+input = """
+@schema rm(target: string)
+@schema rm(file: string)
+"""
+error = "schema_error:2"
+
+# ─── @schema 순서 위반 ─────────────────────────────
+
+[[test]]
+name = "schema after entry"
+input = """
+rm("a")
+@schema rm(target: string)
+"""
+error = "schema_error:2"

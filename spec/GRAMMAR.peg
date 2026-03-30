@@ -1,0 +1,125 @@
+# FSONL PEG Grammar v0.1
+#
+# Formal grammar definition for SPEC.md.
+# This grammar describes Stage 1 (Syntax Parse → AST).
+# Schema validation (Stage 2) is performed separately on top of the parser.
+#
+# ─── Semantic Constraints (validated outside PEG) ────
+#
+# The following constraints cannot be expressed in this grammar
+# and are validated in the parser's post-processing:
+#
+#   - Positional args must precede named args (§3.1, §3.2)
+#   - Reserved keyword "type" cannot be used as a named arg key (§7)
+#   - Reserved keyword "type" cannot be used as a schema parameter name (§7)
+#   - Duplicate named arg keys within the same entry are forbidden (§3.2)
+#   - @schema must be declared before any entry of that type (§8.6)
+#   - Duplicate @schema declarations for the same type are forbidden (§8.6)
+#   - Variadic parameter (*name) is only allowed as the last positional parameter (§8.4)
+#   - A default value implies optional (§8.3)
+#
+# The Stage 1 parser must parse the syntactic structure of @schema lines.
+# Applying the schema to entries (binding, type validation) is Stage 2's responsibility.
+#
+# ─── Pre-processing (before PEG parsing) ─────────────
+#
+#   - If a UTF-8 BOM (U+FEFF) is present at the start of the file, it is removed (§File).
+#   - A standalone \r (not immediately before \n) is a syntax error (§File).
+
+# ─── File ────────────────────────────────────────────
+
+File        <- Line (EOL Line)* EOL? EOF
+Line        <- WS (Schema / Entry / Comment / Empty)
+Empty       <- WS
+
+# ─── Entry ───────────────────────────────────────────
+
+# No whitespace is allowed between TypeName and '(' (§2.1). Implicitly guaranteed by PEG.
+Entry       <- TypeName '(' WS ArgList WS ')' Trailing
+# true, false, null are valid type names (§2.1).
+# They overlap grammatically with Boolean/Null in Value, but Entry requires
+# a following '(' so PEG disambiguates correctly.
+TypeName    <- [a-zA-Z_][a-zA-Z0-9_]*
+Trailing    <- WS Comment?
+
+# ─── Arguments ───────────────────────────────────────
+#
+# Each Arg tries NamedArg first. If an Identifier is followed by '=',
+# it matches NamedArg; otherwise it falls back to Value.
+# The ordering constraint (positional before named) is enforced in semantic validation.
+
+ArgList     <- (Arg (WS ',' WS Arg)*)?
+Arg         <- NamedArg / Value
+NamedArg    <- Identifier WS '=' WS Value
+Identifier  <- [a-zA-Z_][a-zA-Z0-9_]*
+
+# ─── Values (JSON) ───────────────────────────────────
+
+Value       <- String
+             / Number
+             / Boolean
+             / Null
+             / Array
+             / Object
+
+# String
+String      <- '"' Char* '"'
+Char        <- Escape / [^"\\\n\r]
+Escape      <- '\\' ["\\/bfnrt]
+             / '\\u' Hex Hex Hex Hex
+Hex         <- [0-9a-fA-F]
+
+# Number (JSON number, no leading zeros except single 0)
+Number      <- '-'? Integer Fraction? Exponent?
+Integer     <- '0' / [1-9][0-9]*
+Fraction    <- '.' [0-9]+
+Exponent    <- [eE] [+-]? [0-9]+
+
+# Boolean (word boundary: fails if followed by an identifier character)
+Boolean     <- 'true' ![a-zA-Z0-9_] / 'false' ![a-zA-Z0-9_]
+
+# Null (word boundary)
+Null        <- 'null' ![a-zA-Z0-9_]
+
+# Array
+Array       <- '[' WS ArrayItems? WS ']'
+ArrayItems  <- Value (WS ',' WS Value)*
+
+# Object (JSON: quoted keys only)
+Object      <- '{' WS ObjectItems? WS '}'
+ObjectItems <- ObjectItem (WS ',' WS ObjectItem)*
+ObjectItem  <- String WS ':' WS Value
+
+# ─── Schema Directive ────────────────────────────────
+
+# At least one space/tab is required between '@schema' and TypeName.
+# No whitespace is allowed between TypeName and '(', same as Entry.
+Schema          <- '@schema' [ \t]+ TypeName '(' WS SchemaParams? WS ')' Trailing
+SchemaParams    <- SchemaParam (WS ',' WS SchemaParam)*
+SchemaParam     <- VariadicParam / NamedParam / PositionalParam
+
+PositionalParam <- Identifier WS ':' WS SchemaType
+NamedParam      <- '--' Identifier Optional? WS ':' WS SchemaType DefaultValue?
+VariadicParam   <- '*' Identifier WS ':' WS ArrayType
+
+Optional        <- '?'
+DefaultValue    <- WS '=' WS Value
+
+# ─── Schema Types ────────────────────────────────────
+
+SchemaType      <- UnionType
+UnionType       <- SingleType (WS '|' WS SingleType)*
+SingleType      <- ArrayType / ObjectType / PrimitiveType
+ArrayType       <- ArrayBase ('[]')+
+ArrayBase       <- PrimitiveType / ObjectType / '(' WS UnionType WS ')'
+PrimitiveType   <- ('string' / 'number' / 'bool' / 'null' / 'any') ![a-zA-Z0-9_]
+ObjectType      <- '{' WS ObjectTypeItems? WS '}'
+ObjectTypeItems <- ObjectTypeItem (WS ',' WS ObjectTypeItem)*
+ObjectTypeItem  <- Identifier Optional? WS ':' WS SchemaType
+
+# ─── Comment & Whitespace ────────────────────────────
+
+Comment     <- '//' [^\n\r]*
+WS          <- [ \t]*
+EOL         <- '\r\n' / '\n'
+EOF         <- !.

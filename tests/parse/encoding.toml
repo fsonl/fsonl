@@ -1,0 +1,50 @@
+# 인코딩: BOM 처리, CRLF/LF 줄바꿈, no-final-newline
+
+[meta]
+mode = "raw"
+
+[[test]]
+name = "UTF-8 BOM is ignored"
+input = "\uFEFFrm(\"a\")"
+expected = '{"type":"rm","positional":["a"],"named":{}}'
+
+[[test]]
+name = "LF line ending"
+input = "rm(\"a\")\nrename(\"b\", \"c\")"
+expected = """
+{"type":"rm","positional":["a"],"named":{}}
+{"type":"rename","positional":["b","c"],"named":{}}
+"""
+
+[[test]]
+name = "CRLF line ending"
+input = "rm(\"a\")\r\nrename(\"b\", \"c\")"
+expected = """
+{"type":"rm","positional":["a"],"named":{}}
+{"type":"rename","positional":["b","c"],"named":{}}
+"""
+
+[[test]]
+name = "no final newline"
+input = 'rm("a")'
+expected = '{"type":"rm","positional":["a"],"named":{}}'
+
+[[test]]
+name = "bare CR is syntax error"
+input = "rm(\"a\")\rrename(\"b\", \"c\")"
+error = "syntax_error:1"
+
+[[test]]
+name = "BOM with CRLF"
+input = "\uFEFFrm(\"a\")\r\nrename(\"b\", \"c\")"
+expected = """
+{"type":"rm","positional":["a"],"named":{}}
+{"type":"rename","positional":["b","c"],"named":{}}
+"""
+
+# ─── bare \r ─────────────────────────────────────────
+
+[[test]]
+name = "bare CR at EOF is error"
+input = "rm()\r"
+error = "syntax_error:1"

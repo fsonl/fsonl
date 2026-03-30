@@ -1,0 +1,97 @@
+# §3 인자 규칙: positional, named, 공백, trailing comma
+
+[meta]
+mode = "raw"
+
+# ─── 순서 규칙 ──────────────────────────────────────
+
+[[test]]
+name = "positional before named"
+input = 'cmd("a", "b", x=1, y=2)'
+expected = '{"type":"cmd","positional":["a","b"],"named":{"x":1,"y":2}}'
+
+[[test]]
+name = "all positional"
+input = 'cmd("a", "b", "c")'
+expected = '{"type":"cmd","positional":["a","b","c"],"named":{}}'
+
+[[test]]
+name = "all named"
+input = 'cmd(x=1, y=2, z=3)'
+expected = '{"type":"cmd","positional":[],"named":{"x":1,"y":2,"z":3}}'
+
+# ─── 공백 규칙 ──────────────────────────────────────
+
+[[test]]
+name = "spaces around comma"
+input = 'cmd("a" , "b")'
+expected = '{"type":"cmd","positional":["a","b"],"named":{}}'
+
+[[test]]
+name = "spaces around equals"
+input = 'cmd(force = true)'
+expected = '{"type":"cmd","positional":[],"named":{"force":true}}'
+
+[[test]]
+name = "spaces inside parens"
+input = 'cmd( "a", force=true )'
+expected = '{"type":"cmd","positional":["a"],"named":{"force":true}}'
+
+[[test]]
+name = "tabs as whitespace"
+input = "cmd(\t\"a\"\t,\tforce=true\t)"
+expected = '{"type":"cmd","positional":["a"],"named":{"force":true}}'
+
+[[test]]
+name = "no spaces"
+input = 'cmd("a",force=true)'
+expected = '{"type":"cmd","positional":["a"],"named":{"force":true}}'
+
+[[test]]
+name = "mixed generous whitespace"
+input = 'cmd(  "a"  ,  force  =  true  )'
+expected = '{"type":"cmd","positional":["a"],"named":{"force":true}}'
+
+# ─── named arg 키 ──────────────────────────────────
+
+[[test]]
+name = "underscore key"
+input = 'cmd(my_flag=true)'
+expected = '{"type":"cmd","positional":[],"named":{"my_flag":true}}'
+
+[[test]]
+name = "key starting with underscore"
+input = 'cmd(_private=1)'
+expected = '{"type":"cmd","positional":[],"named":{"_private":1}}'
+
+[[test]]
+name = "key with numbers"
+input = 'cmd(opt1=true, opt2=false)'
+expected = '{"type":"cmd","positional":[],"named":{"opt1":true,"opt2":false}}'
+
+# ─── 다양한 값 타입의 named arg ─────────────────────
+
+[[test]]
+name = "named arg with string value"
+input = 'cmd(name="hello")'
+expected = '{"type":"cmd","positional":[],"named":{"name":"hello"}}'
+
+[[test]]
+name = "named arg with number value"
+input = 'cmd(count=42)'
+expected = '{"type":"cmd","positional":[],"named":{"count":42}}'
+
+[[test]]
+name = "named arg with null value"
+input = 'cmd(val=null)'
+expected = '{"type":"cmd","positional":[],"named":{"val":null}}'
+
+[[test]]
+name = "named arg with array value"
+input = 'cmd(items=[1, 2, 3])'
+expected = '{"type":"cmd","positional":[],"named":{"items":[1,2,3]}}'
+
+[[test]]
+name = "named arg with object value"
+input = 'cmd(data={"a": 1})'
+expected = '{"type":"cmd","positional":[],"named":{"data":{"a":1}}}'

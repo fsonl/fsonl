@@ -1,0 +1,14 @@
+# 인코딩: bind 모드에서 BOM + schema 처리
+
+[meta]
+mode = "bind"
+
+[[test]]
+name = "BOM before schema is ignored"
+input = "\uFEFF@schema x(a: string)\nx(\"hello\")"
+expected = '{"type":"x","a":"hello"}'
+
+[[test]]
+name = "BOM with schema and CRLF"
+input = "\uFEFF@schema x(a: string)\r\nx(\"hello\")"
+expected = '{"type":"x","a":"hello"}'

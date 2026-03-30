@@ -1,0 +1,97 @@
+# §8 @schema 디렉티브 파싱 (1단계 AST)
+
+[meta]
+mode = "schema"
+
+[[test]]
+name = "simple positional param"
+input = '@schema rm(target: string)'
+expected = '{"@schema":"rm","params":[{"name":"target","kind":"positional","type":"string","optional":false,"variadic":false,"has_default":false,"default":null}]}'
+
+[[test]]
+name = "positional and named param"
+input = '@schema rm(target: string, --force?: bool = false)'
+expected = '{"@schema":"rm","params":[{"name":"target","kind":"positional","type":"string","optional":false,"variadic":false,"has_default":false,"default":null},{"name":"force","kind":"named","type":"bool","optional":true,"variadic":false,"has_default":true,"default":false}]}'
+
+[[test]]
+name = "multiple positional params"
+input = '@schema rename(old: string, new: string)'
+expected = '{"@schema":"rename","params":[{"name":"old","kind":"positional","type":"string","optional":false,"variadic":false,"has_default":false,"default":null},{"name":"new","kind":"positional","type":"string","optional":false,"variadic":false,"has_default":false,"default":null}]}'
+
+[[test]]
+name = "variadic param"
+input = '@schema log(level: string, *msg: string[])'
+expected = '{"@schema":"log","params":[{"name":"level","kind":"positional","type":"string","optional":false,"variadic":false,"has_default":false,"default":null},{"name":"msg","kind":"positional","type":{"array":"string"},"optional":false,"variadic":true,"has_default":false,"default":null}]}'
+
+[[test]]
+name = "named param without optional"
+input = '@schema set(--key: string)'
+expected = '{"@schema":"set","params":[{"name":"key","kind":"named","type":"string","optional":false,"variadic":false,"has_default":false,"default":null}]}'
+
+[[test]]
+name = "named param with default null"
+input = '@schema response(status: number, --body?: any = null)'
+expected = '{"@schema":"response","params":[{"name":"status","kind":"positional","type":"number","optional":false,"variadic":false,"has_default":false,"default":null},{"name":"body","kind":"named","type":"any","optional":true,"variadic":false,"has_default":true,"default":null}]}'
+
+[[test]]
+name = "named param with default string"
+input = '@schema greet(--lang?: string = "en")'
+expected = '{"@schema":"greet","params":[{"name":"lang","kind":"named","type":"string","optional":true,"variadic":false,"has_default":true,"default":"en"}]}'
+
+[[test]]
+name = "array type param"
+input = '@schema batch(items: string[])'
+expected = '{"@schema":"batch","params":[{"name":"items","kind":"positional","type":{"array":"string"},"optional":false,"variadic":false,"has_default":false,"default":null}]}'
+
+[[test]]
+name = "nested array type"
+input = '@schema matrix(data: number[][])'
+expected = '{"@schema":"matrix","params":[{"name":"data","kind":"positional","type":{"array":{"array":"number"}},"optional":false,"variadic":false,"has_default":false,"default":null}]}'
+
+[[test]]
+name = "union type param"
+input = '@schema val(x: string | number)'
+expected = '{"@schema":"val","params":[{"name":"x","kind":"positional","type":{"union":["string","number"]},"optional":false,"variadic":false,"has_default":false,"default":null}]}'
+
+[[test]]
+name = "three-way union type"
+input = '@schema val(x: string | number | null)'
+expected = '{"@schema":"val","params":[{"name":"x","kind":"positional","type":{"union":["string","number","null"]},"optional":false,"variadic":false,"has_default":false,"default":null}]}'
+
+[[test]]
+name = "object type param"
+input = '@schema call(data: { cmd: string[], env?: string[] })'
+expected = '{"@schema":"call","params":[{"name":"data","kind":"positional","type":{"object":[{"name":"cmd","type":{"array":"string"},"optional":false},{"name":"env","type":{"array":"string"},"optional":true}]},"optional":false,"variadic":false,"has_default":false,"default":null}]}'
+
+[[test]]
+name = "schema followed by entry"
+input = """
+@schema rm(target: string, --force?: bool = false)
+rm("tmp.log")
+"""
+expected = '{"@schema":"rm","params":[{"name":"target","kind":"positional","type":"string","optional":false,"variadic":false,"has_default":false,"default":null},{"name":"force","kind":"named","type":"bool","optional":true,"variadic":false,"has_default":true,"default":false}]}'
+
+[[test]]
+name = "schema with inline comment"
+input = '@schema rm(target: string) // file removal schema'
+expected = '{"@schema":"rm","params":[{"name":"target","kind":"positional","type":"string","optional":false,"variadic":false,"has_default":false,"default":null}]}'
+
+[[test]]
+name = "nullable type"
+input = '@schema val(--x: string | null)'
+expected = '{"@schema":"val","params":[{"name":"x","kind":"named","type":{"union":["string","null"]},"optional":false,"variadic":false,"has_default":false,"default":null}]}'
+
+[[test]]
+name = "optional nullable type"
+input = '@schema val(--x?: string | null)'
+expected = '{"@schema":"val","params":[{"name":"x","kind":"named","type":{"union":["string","null"]},"optional":true,"variadic":false,"has_default":false,"default":null}]}'
+
+[[test]]
+name = "default implies optional"
+input = '@schema cfg(--debug: bool = false)'
+expected = '{"@schema":"cfg","params":[{"name":"debug","kind":"named","type":"bool","optional":true,"variadic":false,"has_default":true,"default":false}]}'
+
+[[test]]
+name = "parenthesized union array type"
+input = '@schema val(x: (string | number)[])'
+expected = '{"@schema":"val","params":[{"name":"x","kind":"positional","type":{"array":{"union":["string","number"]}},"optional":false,"variadic":false,"has_default":false,"default":null}]}'

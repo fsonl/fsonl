@@ -1,0 +1,80 @@
+# §2 엔트리: 타입이름, 괄호, trailing
+
+[meta]
+mode = "raw"
+
+[[test]]
+name = "empty args"
+input = 'noop()'
+expected = '{"type":"noop","positional":[],"named":{}}'
+
+[[test]]
+name = "single positional"
+input = 'rm("tmp.log")'
+expected = '{"type":"rm","positional":["tmp.log"],"named":{}}'
+
+[[test]]
+name = "multiple positional"
+input = 'rename("a.txt", "b.txt")'
+expected = '{"type":"rename","positional":["a.txt","b.txt"],"named":{}}'
+
+[[test]]
+name = "single named"
+input = 'config(debug=true)'
+expected = '{"type":"config","positional":[],"named":{"debug":true}}'
+
+[[test]]
+name = "positional and named"
+input = 'rm("tmp.log", force=true)'
+expected = '{"type":"rm","positional":["tmp.log"],"named":{"force":true}}'
+
+[[test]]
+name = "multiple named"
+input = 'config(debug=true, verbose=false)'
+expected = '{"type":"config","positional":[],"named":{"debug":true,"verbose":false}}'
+
+[[test]]
+name = "leading whitespace"
+input = '  rm("a")'
+expected = '{"type":"rm","positional":["a"],"named":{}}'
+
+[[test]]
+name = "leading tab"
+input = "\trm(\"a\")"
+expected = '{"type":"rm","positional":["a"],"named":{}}'
+
+[[test]]
+name = "trailing whitespace after close paren"
+input = 'rm("a")   '
+expected = '{"type":"rm","positional":["a"],"named":{}}'
+
+[[test]]
+name = "inline comment after entry"
+input = 'rm("a") // delete file'
+expected = '{"type":"rm","positional":["a"],"named":{}}'
+
+[[test]]
+name = "underscore in type name"
+input = 'my_event()'
+expected = '{"type":"my_event","positional":[],"named":{}}'
+
+[[test]]
+name = "type name starting with underscore"
+input = '_init()'
+expected = '{"type":"_init","positional":[],"named":{}}'
+
+[[test]]
+name = "type name with numbers"
+input = 'log2("msg")'
+expected = '{"type":"log2","positional":["msg"],"named":{}}'
+
+[[test]]
+name = "multiple entries"
+input = """
+rm("a")
+rename("b", "c")
+"""
+expected = """
+{"type":"rm","positional":["a"],"named":{}}
+{"type":"rename","positional":["b","c"],"named":{}}
+"""

@@ -1,0 +1,118 @@
+# §8.7 교차 검증 (Cross-validation)
+# code_schema(--define)와 file schema(@schema) 공존 시 검증
+
+[meta]
+mode = "bind"
+
+# ─── 성공: 동일한 스키마 ──────────────────────────
+
+[[test]]
+name = "matching schemas bind success"
+code_schema = '@schema rm(target: string)'
+input = """
+@schema rm(target: string)
+rm("a")
+"""
+expected = '{"type":"rm","target":"a"}'
+
+# ─── 파라미터 수 불일치 ──────────────────────────
+
+[[test]]
+name = "parameter count mismatch"
+code_schema = '@schema rm(target: string, --force?: bool, --recursive?: bool)'
+input = """
+@schema rm(target: string, --force?: bool = false)
+rm("a")
+"""
+error = "schema_error:1"
+
+# ─── 파라미터 이름 불일치 ────────────────────────
+
+[[test]]
+name = "parameter name mismatch"
+code_schema = '@schema rm(file: string)'
+input = """
+@schema rm(target: string)
+rm("a")
+"""
+error = "schema_error:1"
+
+# ─── 파라미터 종류 불일치 (positional vs named) ──
+
+[[test]]
+name = "parameter kind mismatch"
+code_schema = '@schema rm(--target: string)'
+input = """
+@schema rm(target: string)
+rm("a")
+"""
+error = "schema_error:1"
+
+# ─── 타입 불일치 ────────────────────────────────
+
+[[test]]
+name = "parameter type mismatch"
+code_schema = '@schema rm(target: number)'
+input = """
+@schema rm(target: string)
+rm("a")
+"""
+error = "schema_error:1"
+
+# ─── optional 상태 불일치 ───────────────────────
+
+[[test]]
+name = "optional status mismatch"
+code_schema = '@schema cfg(--debug: bool)'
+input = """
+@schema cfg(--debug?: bool)
+cfg(debug=true)
+"""
+error = "schema_error:1"
+
+# ─── 기본값 존재 불일치 ─────────────────────────
+
+[[test]]
+name = "default existence mismatch"
+code_schema = '@schema cfg(--debug?: bool)'
+input = """
+@schema cfg(--debug?: bool = false)
+cfg()
+"""
+error = "schema_error:1"
+
+# ─── 기본값 값 불일치 ──────────────────────────
+
+[[test]]
+name = "default value mismatch"
+code_schema = '@schema cfg(--debug?: bool = true)'
+input = """
+@schema cfg(--debug?: bool = false)
+cfg()
+"""
+error = "schema_error:1"
+
+# ─── code schema만 있는 경우 (file schema 없음) ──
+
+[[test]]
+name = "code schema only bind success"
+code_schema = '@schema rm(target: string)'
+input = 'rm("a")'
+expected = '{"type":"rm","target":"a"}'
+
+# ─── 여러 타입의 code schema ────────────────────
+
+[[test]]
+name = "multiple code schemas"
+code_schema = """
+@schema rm(target: string)
+@schema cp(src: string, dst: string)
+"""
+input = """
+rm("a")
+cp("x", "y")
+"""
+expected = """
+{"type":"rm","target":"a"}
+{"type":"cp","src":"x","dst":"y"}
+"""

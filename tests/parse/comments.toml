@@ -1,0 +1,65 @@
+# §5 주석 및 빈 줄
+
+[meta]
+mode = "raw"
+
+[[test]]
+name = "standalone comment line"
+input = '// this is a comment'
+expected = ''
+
+[[test]]
+name = "empty input raw"
+input = ''
+expected = ''
+
+[[test]]
+name = "blank lines only"
+input = """
+
+
+"""
+expected = ''
+
+[[test]]
+name = "comment only lines"
+input = """
+// first comment
+// second comment
+"""
+expected = ''
+
+[[test]]
+name = "entry with inline comment"
+input = 'rm("a") // delete a'
+expected = '{"type":"rm","positional":["a"],"named":{}}'
+
+[[test]]
+name = "entries mixed with comments and blank lines"
+input = """
+// header comment
+
+rm("a")
+
+// middle comment
+rename("b", "c")
+
+"""
+expected = """
+{"type":"rm","positional":["a"],"named":{}}
+{"type":"rename","positional":["b","c"],"named":{}}
+"""
+
+[[test]]
+name = "comment with leading whitespace"
+input = '   // indented comment'
+expected = ''
+
+[[test]]
+name = "entry between comments"
+input = """
+// before
+rm("a")
+// after
+"""
+expected = '{"type":"rm","positional":["a"],"named":{}}'

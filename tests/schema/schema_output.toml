@@ -1,0 +1,33 @@
+# §4.9 schema/schema_output.toml — --schema mode outputs only @schema directives
+
+[meta]
+mode = "schema"
+
+[[test]]
+name = "schema only output entries ignored"
+input = """
+@schema rm(target: string)
+rm("a")
+"""
+expected = '{"@schema":"rm","params":[{"name":"target","kind":"positional","type":"string","optional":false,"variadic":false,"has_default":false,"default":null}]}'
+
+[[test]]
+name = "multiple schemas all output"
+input = """
+@schema rm(target: string)
+@schema log(level: string)
+"""
+expected = """
+{"@schema":"rm","params":[{"name":"target","kind":"positional","type":"string","optional":false,"variadic":false,"has_default":false,"default":null}]}
+{"@schema":"log","params":[{"name":"level","kind":"positional","type":"string","optional":false,"variadic":false,"has_default":false,"default":null}]}
+"""
+
+[[test]]
+name = "zero params schema output"
+input = '@schema ping()'
+expected = '{"@schema":"ping","params":[]}'
+
+[[test]]
+name = "no schema input produces empty output"
+input = 'rm("a")'
+expected = ""
