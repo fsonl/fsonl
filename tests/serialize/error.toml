@@ -129,3 +129,12 @@ input = """
 {"name":"no-type"}
 """
 error = "serialize_error:2"
+
+[[test]]
+name = "error line number with blank lines"
+input = """
+{"type":"x","v":1}
+
+{"name":"no-type"}
+"""
+error = "serialize_error:3"

@@ -9,10 +9,10 @@ input = ''
 expected = ''
 
 [[test]]
-name = "empty stdin with define"
+name = "empty stdin with define emits schema header"
 input = ''
 code_schema = "x(a: string)"
-expected = ''
+expected = "@schema x(a: string)\n"
 
 [[test]]
 name = "empty args"
