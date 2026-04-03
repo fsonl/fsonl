@@ -1,0 +1,66 @@
+# serialize/basic.toml — 스키마 없이 직렬화 (bind 입력, 모든 필드 named)
+
+[meta]
+mode = "serialize"
+
+[[test]]
+name = "empty stdin"
+input = ''
+expected = ''
+
+[[test]]
+name = "empty stdin with define"
+input = ''
+code_schema = "x(a: string)"
+expected = ''
+
+[[test]]
+name = "empty args"
+input = '{"type":"x"}'
+expected = 'x()'
+
+[[test]]
+name = "string value"
+input = '{"type":"log","msg":"hello"}'
+expected = 'log(msg="hello")'
+
+[[test]]
+name = "number int"
+input = '{"type":"x","v":42}'
+expected = 'x(v=42)'
+
+[[test]]
+name = "number float"
+input = '{"type":"x","v":3.14}'
+expected = 'x(v=3.14)'
+
+[[test]]
+name = "bool value"
+input = '{"type":"x","v":true}'
+expected = 'x(v=true)'
+
+[[test]]
+name = "null value"
+input = '{"type":"x","v":null}'
+expected = 'x(v=null)'
+
+[[test]]
+name = "array value"
+input = '{"type":"x","v":[1,2]}'
+expected = 'x(v=[1, 2])'
+
+[[test]]
+name = "object value"
+input = '{"type":"x","v":{"k":1}}'
+expected = 'x(v={"k": 1})'
+
+[[test]]
+name = "multiple entries"
+input = """
+{"type":"a","n":1}
+{"type":"b","n":2}
+"""
+expected = """
+a(n=1)
+b(n=2)
+"""

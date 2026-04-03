@@ -1,0 +1,131 @@
+# serialize/error.toml — 직렬화 에러
+#
+# NaN, Infinity, unsupported types (object(), datetime 등)는
+# JSONL로 표현할 수 없으므로 E2E에서 제외. common 유닛에서 커버.
+
+[meta]
+mode = "serialize"
+
+# ─── JSONL transport 에러 ─────────────────────────
+
+[[test]]
+name = "malformed JSONL"
+input = '{not valid json}'
+error = "serialize_error:1"
+
+[[test]]
+name = "non-object JSON array"
+input = '[1,2,3]'
+error = "serialize_error:1"
+
+[[test]]
+name = "non-object JSON number"
+input = '42'
+error = "serialize_error:1"
+
+[[test]]
+name = "non-object JSON null"
+input = 'null'
+error = "serialize_error:1"
+
+# ─── bind 모드 에러 ──────────────────────────────
+
+[[test]]
+name = "missing type key"
+input = '{"name":"test"}'
+error = "serialize_error:1"
+
+[[test]]
+name = "non-string type"
+input = '{"type":123}'
+error = "serialize_error:1"
+
+[[test]]
+name = "invalid type identifier"
+input = '{"type":"bad-name","v":1}'
+error = "serialize_error:1"
+
+[[test]]
+name = "invalid key hyphen"
+input = '{"type":"x","dry-run":true}'
+error = "serialize_error:1"
+
+[[test]]
+name = "invalid key dot"
+input = '{"type":"x","a.b":true}'
+error = "serialize_error:1"
+
+# ─── schema 에러 ─────────────────────────────────
+
+[[test]]
+name = "unknown type with schema"
+code_schema = "x(a: string)"
+input = '{"type":"y","a":"v"}'
+error = "serialize_error:1"
+
+[[test]]
+name = "missing required field"
+code_schema = "x(a: string, --b: number)"
+input = '{"type":"x","b":1}'
+error = "serialize_error:1"
+
+[[test]]
+name = "extra keys rejected by default"
+code_schema = "x(a: string)"
+input = '{"type":"x","a":"v","extra":1}'
+error = "serialize_error:1"
+
+[[test]]
+name = "variadic non-list"
+code_schema = "x(*msg: string[])"
+input = '{"type":"x","msg":"not-list"}'
+error = "serialize_error:1"
+
+[[test]]
+name = "allow extra with invalid key"
+code_schema = "x(a: string)"
+allow_extra = true
+input = '{"type":"x","a":"v","dry-run":1}'
+error = "serialize_error:1"
+
+# ─── raw 모드 에러 ───────────────────────────────
+
+[[test]]
+name = "raw invalid type name hyphen"
+raw = true
+input = '{"type":"bad-name","positional":[],"named":{}}'
+error = "serialize_error:1"
+
+[[test]]
+name = "raw digit-start type"
+raw = true
+input = '{"type":"123","positional":[],"named":{}}'
+error = "serialize_error:1"
+
+[[test]]
+name = "raw reserved type key in named"
+raw = true
+input = '{"type":"ok","positional":[],"named":{"type":"x"}}'
+error = "serialize_error:1"
+
+[[test]]
+name = "raw invalid named key"
+raw = true
+input = '{"type":"ok","positional":[],"named":{"dry-run":true}}'
+error = "serialize_error:1"
+
+[[test]]
+name = "raw missing positional key"
+raw = true
+input = '{"type":"ok","named":{}}'
+error = "serialize_error:1"
+
+# ─── 줄번호 보고 ─────────────────────────────────
+
+[[test]]
+name = "error on second line"
+input = """
+{"type":"x","v":1}
+{"name":"no-type"}
+"""
+error = "serialize_error:2"

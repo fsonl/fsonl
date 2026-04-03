@@ -1,0 +1,74 @@
+# serialize/roundtrip.toml — serialize → parse semantic 라운드트립
+#
+# 입력: JSONL → serialize → parse → JSONL 비교
+# reparse_mode: serialize 출력을 다시 parse할 때 사용할 모드
+# byte-identity가 아닌 semantic 비교 (JSON 값 동등성)
+
+[meta]
+mode = "serialize"
+
+# ─── raw 라운드트립 ──────────────────────────────
+
+[[test]]
+name = "raw named fields roundtrip"
+raw = true
+reparse_mode = "raw"
+input = '{"type":"x","positional":[],"named":{"name":"hello","count":42}}'
+expected = '{"type":"x","positional":[],"named":{"name":"hello","count":42}}'
+
+[[test]]
+name = "raw empty entry roundtrip"
+raw = true
+reparse_mode = "raw"
+input = '{"type":"evt","positional":[],"named":{}}'
+expected = '{"type":"evt","positional":[],"named":{}}'
+
+[[test]]
+name = "raw positional args roundtrip"
+raw = true
+reparse_mode = "raw"
+input = '{"type":"log","positional":["hello",42],"named":{}}'
+expected = '{"type":"log","positional":["hello",42],"named":{}}'
+
+# ─── schema-bound 라운드트립 ──────────────────────
+
+[[test]]
+name = "schema-bound string roundtrip"
+code_schema = "user(name: string, --role: string)"
+exclude_schema = true
+reparse_mode = "bind"
+input = '{"type":"user","name":"alice","role":"admin"}'
+expected = '{"type":"user","name":"alice","role":"admin"}'
+
+[[test]]
+name = "schema-bound number roundtrip"
+code_schema = "point(x: number, y: number)"
+exclude_schema = true
+reparse_mode = "bind"
+input = '{"type":"point","x":3.14,"y":2.72}'
+expected = '{"type":"point","x":3.14,"y":2.72}'
+
+# ─── multi-entry 라운드트립 ──────────────────────
+
+[[test]]
+name = "multiple entries roundtrip"
+raw = true
+reparse_mode = "raw"
+input = """
+{"type":"a","positional":[1],"named":{}}
+{"type":"b","positional":[],"named":{"x":"y"}}
+"""
+expected = """
+{"type":"a","positional":[1],"named":{}}
+{"type":"b","positional":[],"named":{"x":"y"}}
+"""
+
+# ─── optional absent 라운드트립 ───────────────────
+
+[[test]]
+name = "optional absent roundtrip"
+code_schema = "x(a: string, --b?: number)"
+exclude_schema = true
+reparse_mode = "bind"
+input = '{"type":"x","a":"ok"}'
+expected = '{"type":"x","a":"ok"}'

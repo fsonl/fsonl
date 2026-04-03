@@ -1,0 +1,159 @@
+# serialize/schema.toml — --define으로 스키마 지정 (bind 입력)
+
+[meta]
+mode = "serialize"
+
+# ─── 기본 ──────────────────────────────────────────
+
+[[test]]
+name = "positional restore"
+code_schema = "x(a: string, --b: number)"
+exclude_schema = true
+input = '{"type":"x","a":"ok","b":1}'
+expected = 'x("ok", b=1)'
+
+[[test]]
+name = "optional omitted"
+code_schema = "x(a: string, --b?: number)"
+exclude_schema = true
+input = '{"type":"x","a":"ok"}'
+expected = 'x("ok")'
+
+[[test]]
+name = "default omitted"
+code_schema = "x(a: string, --b: number = 0)"
+exclude_schema = true
+input = '{"type":"x","a":"ok"}'
+expected = 'x("ok")'
+
+# ─── variadic ─────────────────────────────────────
+
+[[test]]
+name = "variadic expand"
+code_schema = "x(*msg: string[])"
+exclude_schema = true
+input = '{"type":"x","msg":["a","b","c"]}'
+expected = 'x("a", "b", "c")'
+
+[[test]]
+name = "variadic empty"
+code_schema = "x(*msg: string[])"
+exclude_schema = true
+input = '{"type":"x","msg":[]}'
+expected = 'x()'
+
+[[test]]
+name = "positional and variadic"
+code_schema = "x(level: string, *msg: string[])"
+exclude_schema = true
+input = '{"type":"x","level":"info","msg":["a","b"]}'
+expected = 'x("info", "a", "b")'
+
+[[test]]
+name = "positional variadic and named"
+code_schema = "x(level: string, *msg: string[], --tag: string)"
+exclude_schema = true
+input = '{"type":"x","level":"info","msg":["a","b"],"tag":"t"}'
+expected = 'x("info", "a", "b", tag="t")'
+
+# ─── multi-type schema ────────────────────────────
+
+[[test]]
+name = "multi-type schema"
+code_schema = """
+a(x: string)
+b(y: number)
+"""
+exclude_schema = true
+input = """
+{"type":"a","x":"v"}
+{"type":"b","y":1}
+"""
+expected = """
+a("v")
+b(1)
+"""
+
+[[test]]
+name = "unused schema header emitted"
+code_schema = """
+a(x: string)
+b(y: number)
+"""
+input = '{"type":"a","x":"v"}'
+expected = """
+@schema a(x: string)
+@schema b(y: number)
+a("v")
+"""
+
+# ─── --exclude-schema ─────────────────────────────
+
+[[test]]
+name = "exclude schema"
+code_schema = "x(a: string)"
+exclude_schema = true
+input = '{"type":"x","a":"v"}'
+expected = 'x("v")'
+
+[[test]]
+name = "schema header included by default"
+code_schema = "x(a: string)"
+input = '{"type":"x","a":"v"}'
+expected = """
+@schema x(a: string)
+x("v")
+"""
+
+# ─── --allow-extra ────────────────────────────────
+
+[[test]]
+name = "allow extra keys serialized as named"
+code_schema = "x(a: string)"
+allow_extra = true
+exclude_schema = true
+input = '{"type":"x","a":"v","extra":2}'
+expected = 'x("v", extra=2)'
+
+[[test]]
+name = "allow extra keys sorted"
+code_schema = "x(a: string)"
+allow_extra = true
+exclude_schema = true
+input = '{"type":"x","a":"v","z":1,"m":2}'
+expected = 'x("v", m=2, z=1)'
+
+# ─── bound-vs-raw collision ───────────────────────
+
+[[test]]
+name = "field named positional treated as bound"
+code_schema = "T(--positional: string)"
+exclude_schema = true
+input = '{"type":"T","positional":"x"}'
+expected = 'T(positional="x")'
+
+# ─── @schema format representative ────────────────
+
+[[test]]
+name = "complex schema format"
+code_schema = "evt(name: string, --data?: {key: string, val?: number}, --tags: string[] = [])"
+input = '{"type":"evt","name":"click","tags":["ui"]}'
+expected = """
+@schema evt(name: string, --data?: { key: string, val?: number }, --tags: string[] = [])
+evt("click", tags=["ui"])
+"""
+
+# ─── multi-define header order ────────────────────
+
+[[test]]
+name = "schema header order matches define order"
+code_schema = """
+b(y: number)
+a(x: string)
+"""
+input = '{"type":"a","x":"v"}'
+expected = """
+@schema b(y: number)
+@schema a(x: string)
+a("v")
+"""

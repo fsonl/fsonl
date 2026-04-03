@@ -1,0 +1,109 @@
+# serialize/values.toml — 값 엣지 케이스
+
+[meta]
+mode = "serialize"
+
+# ─── 문자열 ───────────────────────────────────────
+
+[[test]]
+name = "empty string"
+input = '{"type":"x","v":""}'
+expected = 'x(v="")'
+
+[[test]]
+name = "string with quotes"
+input = '{"type":"x","v":"say \"hi\""}'
+expected = 'x(v="say \"hi\"")'
+
+[[test]]
+name = "string with backslash"
+input = '{"type":"x","v":"a\\b"}'
+expected = 'x(v="a\\b")'
+# TOML literal string: a\\b is two chars (backslash + b)
+# JSON parses \\b as \b, serializer re-escapes to \\b
+
+[[test]]
+name = "string with newline"
+input = '{"type":"x","v":"a\nb"}'
+expected = 'x(v="a\nb")'
+
+[[test]]
+name = "string with tab"
+input = '{"type":"x","v":"a\tb"}'
+expected = 'x(v="a\tb")'
+
+[[test]]
+name = "unicode korean"
+input = '{"type":"x","v":"한글"}'
+expected = 'x(v="한글")'
+
+[[test]]
+name = "unicode emoji"
+input = '{"type":"x","v":"🎉"}'
+expected = 'x(v="🎉")'
+
+[[test]]
+name = "json unicode escape"
+input = '{"type":"x","v":"\u0041"}'
+expected = 'x(v="A")'
+
+# ─── 숫자 ────────────────────────────────────────
+
+[[test]]
+name = "zero"
+input = '{"type":"x","v":0}'
+expected = 'x(v=0)'
+
+[[test]]
+name = "negative number"
+input = '{"type":"x","v":-42}'
+expected = 'x(v=-42)'
+
+[[test]]
+name = "float"
+input = '{"type":"x","v":3.14}'
+expected = 'x(v=3.14)'
+
+[[test]]
+name = "large integer 2^53"
+input = '{"type":"x","v":9007199254740992}'
+expected = 'x(v=9007199254740992)'
+
+# ─── null ────────────────────────────────────────
+
+[[test]]
+name = "null in array"
+input = '{"type":"x","v":[null,1,null]}'
+expected = 'x(v=[null, 1, null])'
+
+# ─── 컨테이너 ────────────────────────────────────
+
+[[test]]
+name = "empty array"
+input = '{"type":"x","v":[]}'
+expected = 'x(v=[])'
+
+[[test]]
+name = "empty object"
+input = '{"type":"x","v":{}}'
+expected = 'x(v={})'
+
+[[test]]
+name = "nested array"
+input = '{"type":"x","v":[[1,2],[3,4]]}'
+expected = 'x(v=[[1, 2], [3, 4]])'
+
+[[test]]
+name = "nested object"
+input = '{"type":"x","v":{"a":{"b":1}}}'
+expected = 'x(v={"a": {"b": 1}})'
+
+[[test]]
+name = "deeply nested"
+input = '{"type":"x","v":{"a":{"b":{"c":[1,[2]]}}}}'
+expected = 'x(v={"a": {"b": {"c": [1, [2]]}}})'
+
+[[test]]
+name = "mixed nested"
+input = '{"type":"x","v":[{"k":[1,null,"x"]},"y",[true,false]]}'
+expected = 'x(v=[{"k": [1, null, "x"]}, "y", [true, false]])'

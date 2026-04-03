@@ -20,23 +20,41 @@ def collect_tests(path: Path) -> list[Path]:
     return sorted(path.rglob("*.toml"))
 
 
-def run_binary(bin_path: str, mode: str, input_text: str,
+def run_binary(bin_path: str, subcommand: str, mode: str, input_text: str,
                code_schema: list[str] | None = None,
-               extra_fields: str | None = None) -> tuple[int, str, str]:
+               extra_fields: str | None = None,
+               raw: bool = False,
+               allow_extra: bool = False,
+               exclude_schema: bool = False) -> tuple[int, str, str]:
     import shlex
-    cmd_str = f"{bin_path} parse"
-    if mode == "raw":
-        cmd_str += " --raw"
-    elif mode == "schema":
-        cmd_str += " --schema"
-    # mode == "bind" → no extra flags (default is bind)
+    cmd_str = f"{bin_path} {subcommand}"
 
-    if code_schema:
-        for schema_line in code_schema:
-            cmd_str += f" --define {shlex.quote(schema_line)}"
+    if subcommand == "parse":
+        if mode == "raw":
+            cmd_str += " --raw"
+        elif mode == "schema":
+            cmd_str += " --schema"
 
-    if extra_fields:
-        cmd_str += f" --extra-fields {shlex.quote(extra_fields)}"
+        if code_schema:
+            for schema_line in code_schema:
+                cmd_str += f" --define {shlex.quote(schema_line)}"
+
+        if extra_fields:
+            cmd_str += f" --extra-fields {shlex.quote(extra_fields)}"
+
+    elif subcommand == "serialize":
+        if raw:
+            cmd_str += " --raw"
+
+        if code_schema:
+            for schema_line in code_schema:
+                cmd_str += f" --define {shlex.quote(schema_line)}"
+
+        if allow_extra:
+            cmd_str += " --allow-extra"
+
+        if exclude_schema:
+            cmd_str += " --exclude-schema"
 
     result = subprocess.run(
         cmd_str,
@@ -79,6 +97,29 @@ def compare_jsonl(expected_text: str, actual_text: str) -> tuple[bool, str]:
     return True, ""
 
 
+def compare_text(expected_text: str, actual_text: str) -> tuple[bool, str]:
+    """Line-by-line exact text comparison for serialize output."""
+    expected_lines = [line for line in expected_text.strip().splitlines() if line.strip()]
+    actual_lines = [line for line in actual_text.strip().splitlines() if line.strip()]
+
+    if len(expected_lines) != len(actual_lines):
+        return False, (
+            f"line count mismatch: expected {len(expected_lines)}, got {len(actual_lines)}\n"
+            f"  expected: {expected_lines}\n"
+            f"  actual:   {actual_lines}"
+        )
+
+    for i, (exp, act) in enumerate(zip(expected_lines, actual_lines)):
+        if exp != act:
+            return False, (
+                f"mismatch at line {i + 1}:\n"
+                f"  expected: {exp!r}\n"
+                f"  actual:   {act!r}"
+            )
+
+    return True, ""
+
+
 def check_error(expected_error: str, stderr: str) -> tuple[bool, str]:
     first_line = stderr.split("\n")[0].strip() if stderr else ""
     if first_line == expected_error:
@@ -86,7 +127,7 @@ def check_error(expected_error: str, stderr: str) -> tuple[bool, str]:
     return False, f"stderr first line mismatch:\n  expected: {expected_error}\n  actual:   {first_line}"
 
 
-def run_test(test: dict, bin_path: str, mode: str) -> tuple[bool, str, dict]:
+def run_test(test: dict, bin_path: str, mode: str, is_serialize: bool = False) -> tuple[bool, str, dict]:
     input_text = test["input"]
 
     # Parse code_schema: multiline string → list of lines
@@ -96,10 +137,20 @@ def run_test(test: dict, bin_path: str, mode: str) -> tuple[bool, str, dict]:
         code_schema = [line for line in raw_cs.strip().splitlines() if line.strip()]
 
     extra_fields = test.get("extra_fields")
+    raw = test.get("raw", False)
+    allow_extra = test.get("allow_extra", False)
+    exclude_schema = test.get("exclude_schema", False)
+    reparse_mode = test.get("reparse_mode")
+
+    if is_serialize:
+        subcommand = "serialize"
+    else:
+        subcommand = "parse"
 
     exit_code, stdout, stderr = run_binary(
-        bin_path, mode, input_text,
-        code_schema=code_schema, extra_fields=extra_fields)
+        bin_path, subcommand, mode, input_text,
+        code_schema=code_schema, extra_fields=extra_fields,
+        raw=raw, allow_extra=allow_extra, exclude_schema=exclude_schema)
 
     log = {
         "input": input_text,
@@ -121,6 +172,32 @@ def run_test(test: dict, bin_path: str, mode: str) -> tuple[bool, str, dict]:
         if not expected.strip():
             return False, f"expected empty stdout, got:\n  {stdout.strip()}", log
 
+        # Roundtrip: serialize → parse, then compare JSONL
+        if reparse_mode is not None:
+            reparse_raw = reparse_mode == "raw"
+            reparse_subcommand = "parse"
+            reparse_parse_mode = "raw" if reparse_raw else "bind"
+
+            rc2, stdout2, stderr2 = run_binary(
+                bin_path, reparse_subcommand, reparse_parse_mode, stdout,
+                code_schema=code_schema)
+
+            log["reparse_exit_code"] = rc2
+            log["reparse_stdout"] = stdout2
+            log["reparse_stderr"] = stderr2
+
+            if rc2 != 0:
+                return False, f"reparse failed with exit {rc2}\n  stderr: {stderr2.strip()}", log
+
+            ok, msg = compare_jsonl(expected, stdout2)
+            return ok, msg, log
+
+        # Serialize mode: text comparison
+        if is_serialize:
+            ok, msg = compare_text(expected, stdout)
+            return ok, msg, log
+
+        # Parse mode: JSONL comparison
         ok, msg = compare_jsonl(expected, stdout)
         return ok, msg, log
 
@@ -161,7 +238,12 @@ def main():
         with open(toml_file, "rb") as f:
             data = tomllib.load(f)
 
-        mode = data.get("meta", {}).get("mode", "bind")
+        meta = data.get("meta", {})
+        mode = meta.get("mode", "bind")
+        is_serialize = mode == "serialize"
+        # meta-level raw applies to all tests in the file
+        meta_raw = meta.get("raw", False)
+
         tests = data.get("test", [])
         rel_path = toml_file.relative_to(test_path) if test_path.is_dir() else toml_file.name
 
@@ -169,8 +251,12 @@ def main():
             name = test.get("name", "<unnamed>")
             label = f"{rel_path} :: {name}"
 
+            # Inherit meta-level raw if test doesn't override
+            if meta_raw and "raw" not in test:
+                test["raw"] = meta_raw
+
             try:
-                ok, msg, log = run_test(test, args.bin, mode)
+                ok, msg, log = run_test(test, args.bin, mode, is_serialize=is_serialize)
             except subprocess.TimeoutExpired:
                 ok, msg = False, "timeout (10s)"
                 log = {"input": test.get("input", ""), "exit_code": -1, "stdout": "", "stderr": "timeout"}

@@ -1,0 +1,41 @@
+# serialize/raw.toml — --raw 모드 (positional/named 구조 입력)
+
+[meta]
+mode = "serialize"
+raw = true
+
+[[test]]
+name = "empty"
+input = '{"type":"x","positional":[],"named":{}}'
+expected = 'x()'
+
+[[test]]
+name = "positional only"
+input = '{"type":"log","positional":["hello"],"named":{}}'
+expected = 'log("hello")'
+
+[[test]]
+name = "named only"
+input = '{"type":"x","positional":[],"named":{"name":"ok"}}'
+expected = 'x(name="ok")'
+
+[[test]]
+name = "positional and named"
+input = '{"type":"rm","positional":["a"],"named":{"force":true}}'
+expected = 'rm("a", force=true)'
+
+[[test]]
+name = "multiple entries"
+input = """
+{"type":"a","positional":[1],"named":{}}
+{"type":"b","positional":[],"named":{"x":"y"}}
+"""
+expected = """
+a(1)
+b(x="y")
+"""
+
+[[test]]
+name = "nested values"
+input = '{"type":"x","positional":[],"named":{"data":{"a":[1,2]}}}'
+expected = 'x(data={"a": [1, 2]})'
