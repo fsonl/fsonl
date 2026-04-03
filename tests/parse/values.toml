@@ -40,6 +40,11 @@ name = "string with solidus escape"
 input = 'echo("a\\/b")'
 expected = '{"type":"echo","positional":["a\\/b"],"named":{}}'
 
+[[test]]
+name = "string with angle brackets and ampersand"
+input = 'echo("<a>&b</a>")'
+expected = '{"type":"echo","positional":["<a>&b</a>"],"named":{}}'
+
 # ─── 숫자 ───────────────────────────────────────────
 
 [[test]]
